@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>calories • tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+
+    body {
+      font-family: 'Inter', system_ui, sans-serif;
+    }
+    
+    .title-font {
+      font-family: 'Space Grotesk', 'Inter', system_ui, sans-serif;
+      font-weight: 600;
+      letter-spacing: -0.04em;
+    }
+
+    .calorie-card {
+      transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .log-entry {
+      transition: all 0.15s ease;
+    }
+
+    .log-entry:hover {
+      background-color: #f8fafc;
+    }
+
+    .dark .log-entry:hover {
+      background-color: #1f2937;
+    }
+
+    .quick-chip {
+      transition: all 0.1s ease;
+    }
+    
+    .quick-chip:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    }
+
+    .progress-bar {
+      transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .stat-number {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .empty-state {
+      animation: fadeIn 0.3s ease;
+    }
+
+    .nav-date {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .food-input:focus, .cal-input:focus {
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+    }
+
+    .calorie-value {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-zinc-100 dark:bg-zinc-950 min-h-screen transition-colors duration-300">
+  <div class="max-w-2xl mx-auto px-4 pt-8 pb-16">
+    
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-6">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-emerald-400 dark:bg-emerald-500 rounded-2xl flex items-center justify-center shadow-inner">
+          <i class="fa-solid fa-fire text-white text-2xl"></i>
+        </div>
+        <div>
+          <h1 class="title-font text-4xl font-semibold text-zinc-900 dark:text-white tracking-tighter">calories</h1>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400 -mt-1">daily tracker</p>
+        </div>
+      </div>
+      
+      <button id="theme-toggle"
+              class="w-10 h-10 flex items-center justify-center text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200 transition-colors rounded-2xl hover:bg-white dark:hover:bg-zinc-900">
+        <i class="fa-solid fa-moon text-xl" id="theme-icon"></i>
+      </button>
+    </div>
+
+    <!-- Goal & Stats -->
+    <div class="bg-white dark:bg-zinc-900 rounded-3xl shadow-xl border border-zinc-200 dark:border-zinc-800 p-6 mb-5">
+      
+      <!-- Daily Goal -->
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <div class="text-xs font-medium tracking-widest text-emerald-600 dark:text-emerald-400">DAILY GOAL</div>
+          <div class="flex items-baseline gap-0 mt-0.5">
+            <input id="goal-input" 
+                   type="number" 
+                   class="text-4xl font-semibold bg-transparent w-32 outline-none text-zinc-900 dark:text-white border-b border-transparent focus:border-emerald-400 transition-colors"
+                   value="2000">
+            <span class="text-xl text-zinc-400 -ml-7">kcal</span>
+          </div>
+        </div>
+        
+        <div class="text-right">
+          <div id="goal-status" 
+               class="inline-flex items-center px-3 py-1 rounded-2xl text-xs font-semibold">
+          </div>
+        </div>
+      </div>
+
+      <!-- Big Total -->
+      <div class="flex items-end justify-between mb-3">
+        <div>
+          <div class="text-xs font-medium tracking-widest text-zinc-500 dark:text-zinc-400">TODAY'S INTAKE</div>
+          <div class="flex items-baseline gap-2">
+            <span id="today-total" 
+                  class="stat-number text-7xl font-semibold tabular-nums text-zinc-900 dark:text-white">0</span>
+            <span class="text-3xl text-zinc-400 mb-1">kcal</span>
+          </div>
+        </div>
+        
+        <div class="text-right mb-2">
+          <div class="text-xs text-zinc-500 dark:text-zinc-400">OF GOAL</div>
+          <div id="percent-text" 
+               class="text-3xl font-semibold text-emerald-500 dark:text-emerald-400 tabular-nums">0%</div>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="h-3 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden mb-1">
+        <div id="progress-bar"
+             class="progress-bar h-3 rounded-full bg-gradient-to-r from-emerald-400 to-emerald-500 transition-all"
+             style="width: 0%"></div>
+      </div>
+      <div class="flex justify-between text-[10px] text-zinc-400 px-0.5">
+        <div>0</div>
+        <div id="goal-text" class="tabular-nums">2000</div>
+      </div>
+    </div>
+
+    <!-- Date Navigation -->
+    <div class="flex items-center justify-between bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl px-2 py-2 mb-5 shadow-sm">
+      <button id="prev-day"
+              class="w-9 h-9 flex items-center justify-center text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950 dark:text-emerald-400 rounded-2xl transition-colors">
+        <i class="fa-solid fa-chevron-left"></i>
+      </button>
+      
+      <div class="flex items-center gap-3">
+        <input type="date" id="date-picker"
+               class="bg-transparent text-center font-semibold text-base text-zinc-700 dark:text-zinc-200 outline-none cursor-pointer">
+        
+        <button id="today-btn"
+                class="text-xs font-medium px-3 py-1 bg-emerald-100 text-emerald-700 dark:bg-emerald-900/70 dark:text-emerald-300 rounded-2xl hover:bg-emerald-200 dark:hover:bg-emerald-900 transition-colors">
+          Today
+        </button>
+      </div>
+      
+      <button id="next-day"
+              class="w-9 h-9 flex items-center justify-center text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950 dark:text-emerald-400 rounded-2xl transition-colors">
+        <i class="fa-solid fa-chevron-right"></i>
+      </button>
+    </div>
+
+    <!-- Add Food -->
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl p-5 mb-5 shadow-sm">
+      <div class="text-xs font-semibold tracking-widest text-emerald-600 dark:text-emerald-400 mb-3 px-1">LOG FOOD</div>
+      
+      <div class="flex flex-col sm:flex-row gap-3">
+        <!-- Food Name -->
+        <div class="flex-1">
+          <input id="food-name" 
+                 type="text" 
+                 placeholder="Food name (e.g. Grilled chicken)"
+                 class="food-input w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 focus:border-emerald-400 rounded-2xl px-4 py-3 text-sm outline-none text-zinc-800 dark:text-white placeholder:text-zinc-400">
+        </div>
+        
+        <!-- Calories -->
+        <div class="w-28">
+          <div class="relative">
+            <input id="food-calories" 
+                   type="number" 
+                   placeholder="Calories"
+                   class="cal-input w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 focus:border-emerald-400 rounded-2xl px-4 py-3 text-sm outline-none text-zinc-800 dark:text-white placeholder:text-zinc-400">
+            <span class="absolute right-4 top-3.5 text-xs text-zinc-400">kcal</span>
+          </div>
+        </div>
+        
+        <!-- Quantity -->
+        <div class="w-20">
+          <input id="food-qty" 
+                 type="number" 
+                 value="1" 
+                 step="0.1"
+                 class="cal-input w-full bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 focus:border-emerald-400 rounded-2xl px-4 py-3 text-sm outline-none text-zinc-800 dark:text-white">
+        </div>
+        
+        <button id="add-btn"
+                class="bg-emerald-400 hover:bg-emerald-500 active:bg-emerald-600 transition-colors text-white font-semibold px-8 rounded-2xl flex items-center justify-center text-sm tracking-wide shadow-sm whitespace-nowrap">
+          <i class="fa-solid fa-plus mr-2"></i>
+          <span>Add</span>
+        </button>
+      </div>
+
+      <!-- Quick Add -->
+      <div class="mt-4">
+        <div class="text-[10px] font-medium text-zinc-400 dark:text-zinc-500 px-1 mb-2">QUICK ADD</div>
+        <div id="quick-adds" class="flex flex-wrap gap-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Today's Log -->
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl overflow-hidden shadow-sm mb-5">
+      <div class="flex items-center justify-between px-5 py-3 border-b border-zinc-100 dark:border-zinc-800">
+        <div class="flex items-center gap-2">
+          <span class="font-semibold text-zinc-700 dark:text-zinc-200">Today's log</span>
+          <span id="entry-count" 
+                class="text-xs bg-zinc-100 dark:bg-zinc-800 text-zinc-500 px-2 py-px rounded-full font-medium">0</span>
+        </div>
+        <button id="clear-day-btn"
+                class="text-xs text-red-500 hover:text-red-600 font-medium px-2 py-1 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors">
+          <i class="fa-solid fa-trash mr-1"></i>
+          <span>Clear day</span>
+        </button>
+      </div>
+      
+      <div id="log-container" class="min-h-[160px] max-h-[280px] overflow-auto">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl p-5 shadow-sm">
+      <div class="flex items-center justify-between mb-4 px-1">
+        <div>
+          <span class="font-semibold text-zinc-700 dark:text-zinc-200">Recent history</span>
+        </div>
+        <div id="history-summary" class="text-xs text-zinc-400"></div>
+      </div>
+      
+      <div id="history-container" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <div class="text-center mt-6 text-[10px] text-zinc-400">
+      Data is saved in your browser • No account needed
+    </div>
+  </div>
+
+  <script>
+    // ==================== STATE ====================
+    let state = {
+      entries: [],
+      goal: 2000
+    };
+    let currentDate = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+
+    const QUICK_FOODS = [
+      { name: "Banana", calories: 105 },
+      { name: "Apple", calories: 95 },
+      { name: "Eggs (2)", calories: 140 },
+      { name: "Chicken breast (100g)", calories: 165 },
+      { name: "Rice (1 cup)", calories: 205 },
+      { name: "Avocado (½)", calories: 120 },
+      { name: "Greek yogurt", calories: 100 },
+      { name: "Protein shake", calories: 120 },
+      { name: "Coffee (black)", calories: 5 },
+      { name: "Almonds (1 oz)", calories: 160 }
+    ];
+
+    // ==================== STORAGE ====================
+    function saveState() {
+      localStorage.setItem('calorie-tracker', JSON.stringify(state));
+    }
+
+    function loadState() {
+      const saved = localStorage.getItem('calorie-tracker');
+      if (saved) {
+        state = JSON.parse(saved);
+      } else {
+        // First time - seed a couple days of demo data
+        const today = new Date();
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+
+        const todayStr = today.toISOString().split('T')[0];
+        const yestStr = yesterday.toISOString().split('T')[0];
+
+        state.entries = [
+          { id: Date.now() - 50000, date: todayStr, name: "Oatmeal with berries", calories: 320, qty: 1 },
+          { id: Date.now() - 40000, date: todayStr, name: "Grilled chicken salad", calories: 380, qty: 1 },
+          { id: Date.now() - 30000, date: todayStr, name: "Banana", calories: 105, qty: 1 },
+          { id: Date.now() - 80000, date: yestStr, name: "Breakfast burrito", calories: 540, qty: 1 },
+          { id: Date.now() - 70000, date: yestStr, name: "Turkey sandwich", calories: 410, qty: 1 },
+          { id: Date.now() - 60000, date: yestStr, name: "Greek yogurt + honey", calories: 180, qty: 1 },
+        ];
+        state.goal = 2000;
+        saveState();
+      }
+    }
+
+    // ==================== THEME ====================
+    function initTheme() {
+      const savedTheme = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+      if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      }
+      updateThemeIcon();
+    }
+
+    function updateThemeIcon() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const icon = document.getElementById('theme-icon');
+      icon.className = isDark 
+        ? 'fa-solid fa-sun text-xl' 
+        : 'fa-solid fa-moon text-xl';
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+      updateThemeIcon();
+    }
+
+    // ==================== DATE HELPERS ====================
+    function formatDisplayDate(dateStr) {
+      const date = new Date(dateStr + 'T00:00:00');
+      const today = new Date();
+      const todayStr = today.toISOString().split('T')[0];
+      
+      if (dateStr === todayStr) return 'Today';
+      
+      const yesterday = new Date(today);
+      yesterday.setDate(yesterday.getDate() - 1);
+      if (dateStr === yesterday.toISOString().split('T')[0]) return 'Yesterday';
+      
+      return date.toLocaleDateString(undefined, { 
+        weekday: 'short', 
+        month: 'short', 
+        day: 'numeric' 
+      });
+    }
+
+    function changeDate(newDate) {
+      currentDate = newDate;
+      document.getElementById('date-picker').value = currentDate;
+      renderAll();
+    }
+
+    // ==================== CORE LOGIC ====================
+    function getDayEntries(date) {
+      return state.entries.filter(e => e.date === date);
+    }
+
+    function getDayTotal(date) {
+      return getDayEntries(date).reduce((sum, entry) => {
+        const qty = entry.qty || 1;
+        return sum + (entry.calories * qty);
+      }, 0);
+    }
+
+    function addEntry(name, calories, qty = 1) {
+      if (!name || !calories) return;
+
+      const entry = {
+        id: Date.now(),
+        date: currentDate,
+        name: name.trim(),
+        calories: parseInt(calories),
+        qty: parseFloat(qty) || 1
+      };
+
+      state.entries.unshift(entry);
+      saveState();
+      renderAll();
+    }
+
+    function deleteEntry(id) {
+      state.entries = state.entries.filter(e => e.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function updateEntry(id, updates) {
+      const entry = state.entries.find(e => e.id === id);
+      if (!entry) return;
+
+      if (updates.name !== undefined) entry.name = updates.name.trim();
+      if (updates.calories !== undefined) entry.calories = parseInt(updates.calories);
+      if (updates.qty !== undefined) entry.qty = parseFloat(updates.qty) || 1;
+
+      saveState();
+      renderAll();
+    }
+
+    function setGoal(newGoal) {
+      state.goal = Math.max(500, Math.min(5000, parseInt(newGoal) || 2000));
+      document.getElementById('goal-input').value = state.goal;
+      saveState();
+      renderAll();
+    }
+
+    function clearDay() {
+      if (!confirm('Clear all entries for this day?')) return;
+      state.entries = state.entries.filter(e => e.date !== currentDate);
+      saveState();
+      renderAll();
+    }
+
+    // ==================== RENDERING ====================
+    function renderStats() {
+      const total = getDayTotal(currentDate);
+      const goal = state.goal;
+      const percent = Math.min(Math.round((total / goal) * 100), 200);
+
+      // Big number
+      document.getElementById('today-total').textContent = total.toLocaleString();
+
+      // Percentage
+      const percentEl = document.getElementById('percent-text');
+      percentEl.textContent = `${percent}%`;
+      
+      if (percent > 100) {
+        percentEl.className = 'text-3xl font-semibold text-orange-500 dark:text-orange-400 tabular-nums';
+      } else {
+        percentEl.className = 'text-3xl font-semibold text-emerald-500 dark:text-emerald-400 tabular-nums';
+      }
+
+      // Progress bar
+      const progress = document.getElementById('progress-bar');
+      progress.style.width = `${Math.min(percent, 100)}%`;
+      
+      if (percent > 100) {
+        progress.className = 'progress-bar h-3 rounded-full bg-gradient-to-r from-orange-400 to-red-500 transition-all';
+      } else {
+        progress.className = 'progress-bar h-3 rounded-full bg-gradient-to-r from-emerald-400 to-emerald-500 transition-all';
+      }
+
+      // Goal text
+      document.getElementById('goal-text').textContent = goal.toLocaleString();
+
+      // Status pill
+      const statusEl = document.getElementById('goal-status');
+      if (total === 0) {
+        statusEl.innerHTML = `<span class="px-3 py-1 text-emerald-600 dark:text-emerald-400">Start logging</span>`;
+        statusEl.className = 'inline-flex items-center px-3 py-1 rounded-2xl text-xs font-semibold bg-emerald-100 dark:bg-emerald-900/30';
+      } else if (percent <= 80) {
+        statusEl.innerHTML = `<i class="fa-solid fa-check mr-1.5"></i> On track`;
+        statusEl.className = 'inline-flex items-center px-3 py-1 rounded-2xl text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
+      } else if (percent <= 100) {
+        statusEl.innerHTML = `<i class="fa-solid fa-exclamation mr-1.5"></i> Almost there`;
+        statusEl.className = 'inline-flex items-center px-3 py-1 rounded-2xl text-xs font-semibold bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300';
+      } else {
+        statusEl.innerHTML = `<i class="fa-solid fa-arrow-trend-up mr-1.5"></i> Over goal`;
+        statusEl.className = 'inline-flex items-center px-3 py-1 rounded-2xl text-xs font-semibold bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300';
+      }
+    }
+
+    function renderLog() {
+      const container = document.getElementById('log-container');
+      const countEl = document.getElementById('entry-count');
+      const entries = getDayEntries(currentDate);
+
+      countEl.textContent = entries.length;
+
+      if (entries.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state flex flex-col items-center justify-center py-10 text-center">
+            <i class="fa-solid fa-utensils text-3xl text-zinc-200 dark:text-zinc-800 mb-3"></i>
+            <p class="text-sm text-zinc-400 dark:text-zinc-500">No food logged yet</p>
+            <p class="text-xs text-zinc-400 dark:text-zinc-600 mt-0.5">Add something above</p>
+          </div>
+        `;
+        return;
+      }
+
+      let html = '<div class="divide-y divide-zinc-100 dark:divide-zinc-800">';
+      
+      entries.forEach(entry => {
+        const qty = entry.qty || 1;
+        const totalCals = Math.round(entry.calories * qty);
+        const qtyDisplay = qty !== 1 ? ` × ${qty}` : '';
+
+        html += `
+          <div class="log-entry group flex items-center gap-3 px-5 py-3" data-id="${entry.id}">
+            <div class="flex-1 min-w-0">
+              <div class="font-medium text-zinc-800 dark:text-zinc-100 truncate">${entry.name}</div>
+              <div class="text-xs text-zinc-400">${qtyDisplay ? qty + ' × ' : ''}${entry.calories} kcal</div>
+            </div>
+            
+            <div class="font-semibold tabular-nums text-lg text-emerald-600 dark:text-emerald-400 min-w-[60px] text-right">
+              ${totalCals}
+            </div>
+            
+            <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <button class="edit-btn p-2 text-emerald-500 hover:text-emerald-600 dark:text-emerald-400" title="Edit">
+                <i class="fa-solid fa-edit text-sm"></i>
+              </button>
+              <button class="delete-btn p-2 text-red-400 hover:text-red-500" title="Delete">
+                <i class="fa-solid fa-times text-sm"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      });
+      
+      html += '</div>';
+      container.innerHTML = html;
+
+      // Attach listeners
+      container.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const id = parseInt(e.currentTarget.closest('[data-id]').dataset.id);
+          deleteEntry(id);
+        });
+      });
+
+      container.querySelectorAll('.edit-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const id = parseInt(e.currentTarget.closest('[data-id]').dataset.id);
+          startInlineEdit(e.currentTarget.closest('[data-id]'), id);
+        });
+      });
+    }
+
+    function startInlineEdit(row, id) {
+      const entry = state.entries.find(e => e.id === id);
+      if (!entry) return;
+
+      const originalHTML = row.innerHTML;
+      
+      row.innerHTML = `
+        <div class="flex-1 flex gap-2">
+          <input type="text" value="${entry.name}" class="flex-1 bg-white dark:bg-zinc-800 border border-emerald-400 rounded-xl px-3 py-1 text-sm">
+          <input type="number" value="${entry.calories}" class="w-20 bg-white dark:bg-zinc-800 border border-emerald-400 rounded-xl px-3 py-1 text-sm">
+          <input type="number" value="${entry.qty || 1}" step="0.1" class="w-16 bg-white dark:bg-zinc-800 border border-emerald-400 rounded-xl px-3 py-1 text-sm">
+        </div>
+        <div class="flex gap-1">
+          <button class="save-edit px-3 text-xs font-medium bg-emerald-400 text-white rounded-xl">Save</button>
+          <button class="cancel-edit px-2 text-xs text-zinc-400 hover:text-zinc-600">Cancel</button>
+        </div>
+      `;
+
+      const [nameInput, calInput, qtyInput] = row.querySelectorAll('input');
+      const saveBtn = row.querySelector('.save-edit');
+      const cancelBtn = row.querySelector('.cancel-edit');
+
+      function finish(save) {
+        if (save) {
+          updateEntry(id, {
+            name: nameInput.value,
+            calories: calInput.value,
+            qty: qtyInput.value
+          });
+        } else {
+          row.innerHTML = originalHTML;
+          // Re-attach listeners after restore
+          renderLog();
+        }
+      }
+
+      saveBtn.addEventListener('click', () => finish(true));
+      cancelBtn.addEventListener('click', () => finish(false));
+      
+      nameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') finish(true);
+        if (e.key === 'Escape') finish(false);
+      });
+      calInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') finish(true);
+        if (e.key === 'Escape') finish(false);
+      });
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('history-container');
+      const summaryEl = document.getElementById('history-summary');
+
+      // Get last 8 unique dates that have entries
+      const dates = [...new Set(state.entries.map(e => e.date))].sort().reverse().slice(0, 8);
+
+      if (dates.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full text-center py-4 text-xs text-zinc-400">No history yet</div>
+        `;
+        summaryEl.textContent = '';
+        return;
+      }
+
+      let totalCals = 0;
+      let html = '';
+
+      dates.forEach(date => {
+        const dayTotal = getDayTotal(date);
+        totalCals += dayTotal;
+        const isToday = date === new Date().toISOString().split('T')[0];
+        const display = formatDisplayDate(date);
+        const pct = Math.round((dayTotal / state.goal) * 100);
+
+        html += `
+          <div onclick="changeDateFromHistory('${date}')" 
+               class="cursor-pointer border border-zinc-200 dark:border-zinc-700 hover:border-emerald-200 dark:hover:border-emerald-800 transition-colors rounded-2xl p-3 text-center ${isToday ? 'ring-1 ring-emerald-400' : ''}">
+            <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">${display}</div>
+            <div class="text-2xl font-semibold tabular-nums mt-1 text-zinc-800 dark:text-white">${dayTotal}</div>
+            <div class="text-[10px] text-zinc-400">${pct}% of goal</div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+
+      const avg = Math.round(totalCals / dates.length);
+      summaryEl.innerHTML = `Avg <span class="font-semibold text-emerald-600 dark:text-emerald-400">${avg}</span> kcal`;
+    }
+
+    function changeDateFromHistory(dateStr) {
+      currentDate = dateStr;
+      document.getElementById('date-picker').value = currentDate;
+      renderAll();
+    }
+
+    function renderQuickAdds() {
+      const container = document.getElementById('quick-adds');
+      container.innerHTML = '';
+
+      QUICK_FOODS.forEach(food => {
+        const chip = document.createElement('button');
+        chip.className = `quick-chip text-xs px-3.5 py-1.5 bg-zinc-100 hover:bg-emerald-100 dark:bg-zinc-800 dark:hover:bg-emerald-900/70 text-zinc-600 dark:text-zinc-300 rounded-2xl font-medium flex-shrink-0`;
+        chip.innerHTML = `${food.name} <span class="text-emerald-600 dark:text-emerald-400 font-semibold">+${food.calories}</span>`;
+        
+        chip.addEventListener('click', () => {
+          addEntry(food.name, food.calories, 1);
+          // Nice feedback
+          chip.classList.add('!bg-emerald-400', '!text-white');
+          setTimeout(() => {
+            chip.classList.remove('!bg-emerald-400', '!text-white');
+          }, 180);
+        });
+        
+        container.appendChild(chip);
+      });
+    }
+
+    function renderAll() {
+      // Update date picker
+      document.getElementById('date-picker').value = currentDate;
+
+      renderStats();
+      renderLog();
+      renderHistory();
+
+      // Update goal input value (in case changed elsewhere)
+      document.getElementById('goal-input').value = state.goal;
+    }
+
+    // ==================== EVENT LISTENERS ====================
+    function setupEventListeners() {
+      // Theme
+      document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
+
+      // Goal
+      const goalInput = document.getElementById('goal-input');
+      goalInput.addEventListener('change', () => setGoal(goalInput.value));
+      goalInput.addEventListener('blur', () => setGoal(goalInput.value));
+
+      // Add entry
+      const addBtn = document.getElementById('add-btn');
+      const nameInput = document.getElementById('food-name');
+      const calInput = document.getElementById('food-calories');
+      const qtyInput = document.getElementById('food-qty');
+
+      function handleAdd() {
+        const name = nameInput.value.trim();
+        const cals = calInput.value;
+        const qty = qtyInput.value || 1;
+
+        if (!name || !cals) {
+          nameInput.focus();
+          return;
+        }
+
+        addEntry(name, cals, qty);
+
+        // Reset form
+        nameInput.value = '';
+        calInput.value = '';
+        qtyInput.value = '1';
+        nameInput.focus();
+      }
+
+      addBtn.addEventListener('click', handleAdd);
+
+      // Enter key support
+      [nameInput, calInput, qtyInput].forEach(input => {
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            handleAdd();
+          }
+        });
+      });
+
+      // Date navigation
+      document.getElementById('prev-day').addEventListener('click', () => {
+        const d = new Date(currentDate);
+        d.setDate(d.getDate() - 1);
+        changeDate(d.toISOString().split('T')[0]);
+      });
+
+      document.getElementById('next-day').addEventListener('click', () => {
+        const d = new Date(currentDate);
+        d.setDate(d.getDate() + 1);
+        changeDate(d.toISOString().split('T')[0]);
+      });
+
+      document.getElementById('today-btn').addEventListener('click', () => {
+        changeDate(new Date().toISOString().split('T')[0]);
+      });
+
+      const datePicker = document.getElementById('date-picker');
+      datePicker.addEventListener('change', () => {
+        changeDate(datePicker.value);
+      });
+
+      // Clear day
+      document.getElementById('clear-day-btn').addEventListener('click', clearDay);
+
+      // Keyboard shortcut: "/" focuses name input
+      document.addEventListener('keydown', (e) => {
+        if (e.key === '/' && document.activeElement.tagName === 'BODY') {
+          e.preventDefault();
+          nameInput.focus();
+        }
+      });
+
+      // Initial focus hint
+      setTimeout(() => {
+        if (!state.entries.length) {
+          nameInput.focus();
+        }
+      }, 800);
+    }
+
+    // ==================== INIT ====================
+    function initializeApp() {
+      loadState();
+      initTheme();
+      setupEventListeners();
+      renderQuickAdds();
+
+      // Set initial date
+      const datePicker = document.getElementById('date-picker');
+      datePicker.value = currentDate;
+
+      // First render
+      renderAll();
+
+      // Make sure goal input shows correct value
+      document.getElementById('goal-input').value = state.goal;
+    }
+
+    // Global helper for history clicks (used in inline onclick)
+    window.changeDateFromHistory = function(dateStr) {
+      currentDate = dateStr;
+      document.getElementById('date-picker').value = currentDate;
+      renderAll();
+    };
+
+    // Boot
+    document.addEventListener('DOMContentLoaded', initializeApp);
+  </script>
+</body>
+</html>
